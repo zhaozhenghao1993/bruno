@@ -31,14 +31,6 @@ const SpecialTab = ({ handleCloseClick, type, tabName, handleDoubleClick, hasDra
           </>
         );
       }
-      case 'variables': {
-        return (
-          <>
-            <IconVariable size={14} strokeWidth={1.5} className="special-tab-icon flex-shrink-0" />
-            <span className="ml-1 tab-name">Variables</span>
-          </>
-        );
-      }
       case 'collection-runner': {
         return (
           <>
@@ -124,7 +116,6 @@ const SpecialTab = ({ handleCloseClick, type, tabName, handleDoubleClick, hasDra
           <>
             <IconServer2 size={14} strokeWidth={1.5} className="special-tab-icon flex-shrink-0" />
             <span className="ml-1 tab-name mr-1">{tabName || 'Mock Server'}</span>
-            <StatusBadge status="info" size="xs">Beta</StatusBadge>
           </>
         );
       }
