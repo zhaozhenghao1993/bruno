@@ -205,6 +205,39 @@ if (useSingleInstance && !gotTheLock) {
   });
 }
 
+// Dev-only: React/Redux devtools extensions are fetched from the Chrome Web
+// Store. Never let a blocked or slow network delay the window from opening, so
+// this runs in the background with a short timeout.
+const installDevtoolsExtensions = async () => {
+  if (process.env.BRUNO_DISABLE_DEVTOOLS_EXTENSIONS === 'true') {
+    return;
+  }
+
+  try {
+    const { installExtension, REDUX_DEVTOOLS, REACT_DEVELOPER_TOOLS } = require('electron-devtools-installer');
+
+    const timeout = new Promise((resolve, reject) => {
+      setTimeout(() => reject(new Error('Timed out after 5s')), 5000).unref?.();
+    });
+
+    const extensions = await Promise.race([
+      installExtension([REDUX_DEVTOOLS, REACT_DEVELOPER_TOOLS], {
+        loadExtensionOptions: { allowFileAccess: true }
+      }),
+      timeout
+    ]);
+
+    console.log(`Added Extensions:  ${extensions.map((ext) => ext.name).join(', ')}`);
+    await require('node:timers/promises').setTimeout(1000);
+    session.defaultSession.getAllExtensions().map((ext) => {
+      console.log(`Loading Extension: ${ext.name}`);
+      session.defaultSession.loadExtension(ext.path);
+    });
+  } catch (err) {
+    console.warn(`Devtools extensions were not loaded: ${err?.message || err}`);
+  }
+};
+
 // Prepare the renderer once the app is ready
 app.on('ready', async () => {
   initializeShellEnv();
@@ -213,20 +246,9 @@ app.on('ready', async () => {
   startBenchmark();
 
   if (isDev) {
-    const { installExtension, REDUX_DEVTOOLS, REACT_DEVELOPER_TOOLS } = require('electron-devtools-installer');
-    try {
-      const extensions = await installExtension([REDUX_DEVTOOLS, REACT_DEVELOPER_TOOLS], {
-        loadExtensionOptions: { allowFileAccess: true }
-      });
-      console.log(`Added Extensions:  ${extensions.map((ext) => ext.name).join(', ')}`);
-      await require('node:timers/promises').setTimeout(1000);
-      session.defaultSession.getAllExtensions().map((ext) => {
-        console.log(`Loading Extension: ${ext.name}`);
-        session.defaultSession.loadExtension(ext.path);
-      });
-    } catch (err) {
-      console.error('An error occurred while loading extensions: ', err);
-    }
+    // Intentionally not awaited: the app must open even when the extension
+    // download hangs (e.g. the Chrome Web Store is unreachable).
+    installDevtoolsExtensions();
   }
 
   // Initialize system proxy cache early (non-blocking)

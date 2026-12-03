@@ -15,6 +15,7 @@ import QueryUrl from 'components/RequestPane/QueryUrl/index';
 import GrpcQueryUrl from 'components/RequestPane/GrpcQueryUrl/index';
 import NetworkError from 'components/ResponsePane/NetworkError';
 import RunnerResults from 'components/RunnerResults';
+import CollectionHistory from 'components/CollectionHistory';
 import VariablesEditor from 'components/VariablesEditor';
 import CollectionSettings from 'components/CollectionSettings';
 import { DocExplorer } from '@usebruno/graphql-docs';
@@ -517,6 +518,14 @@ const RequestTabPanel = () => {
     return (
       <ScopedPersistenceProvider scope={focusedTab.uid}>
         <RunnerResults collection={collection} />
+      </ScopedPersistenceProvider>
+    );
+  }
+
+  if (focusedTab.type === 'collection-history') {
+    return (
+      <ScopedPersistenceProvider scope={focusedTab.uid}>
+        <CollectionHistory collectionUid={collection.uid} />
       </ScopedPersistenceProvider>
     );
   }

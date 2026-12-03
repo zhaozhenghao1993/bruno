@@ -47,6 +47,7 @@ const { getCertsAndProxyConfig, buildCertsAndProxyConfig } = require('./cert-uti
 const { easterEggResponse } = require('../../utils/woof');
 const { createRunnerExchangeEmitters } = require('./runner-exchange');
 const { saveRunnerResponseBody } = require('../../services/runner-exchange');
+const { storeRequestHistory } = require('../../services/request-history');
 const { buildFormUrlEncodedPayload, isFormData, getMediaType, extractBoundaryFromContentType } = require('@usebruno/common').utils;
 
 const ERROR_OCCURRED_WHILE_EXECUTING_REQUEST = 'Error occurred while executing the request!';
@@ -1390,6 +1391,22 @@ const registerNetworkIpc = (mainWindow) => {
     const envVars = getEnvVars(environment);
     const processEnvVars = getProcessEnvVars(collectionUid);
     const response = await runRequest({ item, collection, envVars, processEnvVars, runtimeVariables, runInBackground: false });
+
+    // Record the exchange for the collection's History tab. This is intentionally
+    // not awaited so storing history (which may spill a large body to disk) never
+    // delays the response back to the renderer. Streaming responses are recorded
+    // once the stream closes, so the stored body is the complete one.
+    const recordRequestHistory = () => {
+      storeRequestHistory({
+        collectionUid: collection.uid,
+        collectionPath: collection.pathname,
+        item,
+        response
+      }).catch((error) => {
+        console.error('[history] failed to record request', error);
+      });
+    };
+
     if (response.stream) {
       const stream = response.stream;
       response.stream = { running: response.status >= 200 && response.status < 300 };
@@ -1421,7 +1438,10 @@ const registerNetworkIpc = (mainWindow) => {
         });
 
         deleteCancelToken(response.cancelTokenUid);
+        recordRequestHistory();
       });
+    } else {
+      recordRequestHistory();
     }
     return response;
   });

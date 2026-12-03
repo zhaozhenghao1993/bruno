@@ -18,7 +18,8 @@ import {
   IconFileOff,
   IconCode,
   IconAppWindow,
-  IconTransform
+  IconTransform,
+  IconHistory
 } from '@tabler/icons';
 import IconSparkles from 'components/Icons/IconSparkles';
 import OpenAPISyncIcon from 'components/Icons/OpenAPISync';
@@ -284,6 +285,16 @@ const CollectionHeader = ({ collection, isScratchCollection }) => {
     );
   };
 
+  const viewHistory = () => {
+    dispatch(
+      addTab({
+        uid: uuid(),
+        collectionUid: collection.uid,
+        type: 'collection-history'
+      })
+    );
+  };
+
   const viewCollectionSettings = () => {
     dispatch(
       addTab({
@@ -326,6 +337,7 @@ const CollectionHeader = ({ collection, isScratchCollection }) => {
   // Build overflow menu items for the "..." dropdown
   const overflowMenuItems = [
     { id: 'variables', label: 'Variables', leftSection: IconEye, onClick: viewVariables },
+    { id: 'history', label: 'History', leftSection: IconHistory, onClick: viewHistory },
     // File mode is exposed via the Request/App/File view-mode toggle when the active
     // request has apps enabled; keep it in the overflow as a fallback everywhere else.
     ...(!appAvailable

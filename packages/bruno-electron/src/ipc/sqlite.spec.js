@@ -4,10 +4,22 @@ jest.mock('electron', () => ({
 
 jest.mock('../services/sqlite', () => ({ getStatements: jest.fn() }));
 jest.mock('../services/runner-exchange', () => ({ readRunnerExchange: jest.fn(), clearRunnerResponses: jest.fn() }));
+jest.mock('../services/request-history', () => ({
+  listRequestHistory: jest.fn(),
+  readRequestHistory: jest.fn(),
+  clearRequestHistory: jest.fn(),
+  deleteRequestHistoryEntry: jest.fn()
+}));
 
 const { ipcMain } = require('electron');
 const { getStatements } = require('../services/sqlite');
 const { readRunnerExchange, clearRunnerResponses } = require('../services/runner-exchange');
+const {
+  listRequestHistory,
+  readRequestHistory,
+  clearRequestHistory,
+  deleteRequestHistoryEntry
+} = require('../services/request-history');
 const { registerSqliteIpc } = require('./sqlite');
 
 describe('registerSqliteIpc', () => {
@@ -29,7 +41,11 @@ describe('registerSqliteIpc', () => {
       'datastore:file-index:file_index_size',
       'datastore:file-index:file_index_clear',
       'datastore:runner_responses:get_runner_response',
-      'datastore:runner_responses:delete_runner_responses_for_collection'
+      'datastore:runner_responses:delete_runner_responses_for_collection',
+      'datastore:request_history:list',
+      'datastore:request_history:get',
+      'datastore:request_history:clear',
+      'datastore:request_history:delete'
     ]);
   });
 
@@ -101,5 +117,50 @@ describe('registerSqliteIpc', () => {
         expect(clearRunnerResponses).not.toHaveBeenCalled();
       }
     );
+  });
+
+  describe('request history', () => {
+    beforeEach(() => {
+      listRequestHistory.mockReset().mockReturnValue([]);
+      readRequestHistory.mockReset().mockResolvedValue(null);
+      clearRequestHistory.mockReset().mockResolvedValue(undefined);
+      deleteRequestHistoryEntry.mockReset().mockResolvedValue(undefined);
+    });
+
+    it('lists history for a collection and forwards pagination', async () => {
+      await invoke('datastore:request_history:list', { collection_uid: 'col-1', limit: 20, offset: 40 });
+      expect(listRequestHistory).toHaveBeenCalledWith({ collectionUid: 'col-1', limit: 20, offset: 40 });
+    });
+
+    it.each([undefined, {}, { collection_uid: '' }, { collection_uid: 42 }])(
+      'rejects list %p without touching the database',
+      (params) => {
+        expect(() => invoke('datastore:request_history:list', params)).toThrow('collection_uid must be a non-empty string');
+        expect(listRequestHistory).not.toHaveBeenCalled();
+      }
+    );
+
+    it('reads a single entry by id', async () => {
+      await invoke('datastore:request_history:get', { id: 7 });
+      expect(readRequestHistory).toHaveBeenCalledWith(7);
+    });
+
+    it.each([undefined, {}, { id: 0 }, { id: -1 }, { id: '7' }, { id: 1.5 }])(
+      'rejects get %p without touching the database',
+      (params) => {
+        expect(() => invoke('datastore:request_history:get', params)).toThrow('id must be a positive integer');
+        expect(readRequestHistory).not.toHaveBeenCalled();
+      }
+    );
+
+    it('clears history for a collection', async () => {
+      await invoke('datastore:request_history:clear', { collection_uid: 'col-1' });
+      expect(clearRequestHistory).toHaveBeenCalledWith('col-1');
+    });
+
+    it('deletes a single entry', async () => {
+      await invoke('datastore:request_history:delete', { id: 9 });
+      expect(deleteRequestHistoryEntry).toHaveBeenCalledWith(9);
+    });
   });
 });

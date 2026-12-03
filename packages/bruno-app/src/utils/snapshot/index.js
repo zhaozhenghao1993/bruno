@@ -16,6 +16,7 @@ const REQUEST_TAB_TYPES = new Set(['http-request', 'graphql-request', 'grpc-requ
 const SINGLETON_TAB_TYPES = new Set([
   'variables',
   'collection-runner',
+  'collection-history',
   'collection-settings',
   'collection-overview',
   'environment-settings',
@@ -30,6 +31,7 @@ const SINGLETON_TAB_TYPES = new Set([
 
 const NON_REPLACEABLE_SINGLETON_TAB_TYPES = new Set([
   'collection-runner',
+  'collection-history',
   'variables',
   'openapi-sync',
   'openapi-spec',
